@@ -7,7 +7,8 @@ import { calendarWindow } from '../schedule/dates';
 import { availabilitySummary, GanttAvailabilityBands, supportedAvailabilityWindow, unavailableDates } from './GanttAvailability';
 import { ReportCapacityResults } from './ReportCapacityResults';
 import { approvedCalendarAllocations, TimeOffCalendar } from './TimeOffCalendar';
-import { availability, MEMBER, OTHER, overview, required } from './test/fixtures';
+import { ABSENCE_FALLBACK_COLOR, pendingLeaveColorByDay } from './presentation';
+import { availability, MEMBER, OTHER, overview, required, settings, vacation } from './test/fixtures';
 describe('neutral time off availability', () => {
   it('clips only leave coverage while preserving the wider task calendar', () => {
     expect(supportedAvailabilityWindow(required(calendarWindow('0001-01-01', 28)))).toBeNull();
@@ -71,6 +72,26 @@ describe('neutral time off availability', () => {
     const request: LeaveRequestDto = { id:'f0000000-0000-4000-8000-000000000001',workspaceId:'a0000000-0000-4000-8000-000000000001',membershipId:MEMBER,typeId:'e0000000-0000-4000-8000-000000000001',startDate:'2026-10-20',endDate:'2026-10-25',note:'Private family detail',revision:1,status:'approved',createdBy:MEMBER,createdAt:'2026-10-19T12:00:00.000Z',updatedAt:'2026-10-19T12:00:00.000Z',consumesBalance:false,pausesAccrual:false,capacityUnavailable:false,chargedDays:[{date:'2026-10-20',microdays:0,scheduledMinutes:480}],negativeApproved:false };
     expect(approvedCalendarAllocations([request,{...request,status:'pending'}])).toEqual([{membershipId:MEMBER,date:'2026-10-20',microdays:0,scheduledMinutes:480}]);
     expect(JSON.stringify(approvedCalendarAllocations([request]))).not.toContain('Private family detail');
+  });
+  it('outlines pending requests in their leave type color only on days they would take', () => {
+    const request: LeaveRequestDto = { id:'f0000000-0000-4000-8000-000000000002',workspaceId:'a0000000-0000-4000-8000-000000000001',membershipId:MEMBER,typeId:vacation.id,startDate:'2026-10-18',endDate:'2026-10-24',note:'',revision:1,status:'pending',createdBy:MEMBER,createdAt:'2026-10-19T12:00:00.000Z',updatedAt:'2026-10-19T12:00:00.000Z',consumesBalance:true,pausesAccrual:false,capacityUnavailable:true,chargedDays:[],negativeApproved:false };
+    const pending = pendingLeaveColorByDay([request, { ...request, id:'f0000000-0000-4000-8000-000000000003', membershipId:OTHER, status:'approved' }], settings(), '2026-10-19', '2026-10-25');
+    expect([...pending.keys()]).toEqual(['2026-10-19','2026-10-20','2026-10-21','2026-10-22','2026-10-23','2026-10-24'].map(date => `${MEMBER}:${date}`));
+    expect(pending.get(`${MEMBER}:2026-10-21`)).toBe(vacation.color);
+    expect(pendingLeaveColorByDay([request], null, '2026-10-19', '2026-10-25').get(`${MEMBER}:2026-10-21`)).toBe(ABSENCE_FALLBACK_COLOR);
+    expect(pendingLeaveColorByDay([request], settings(), '2026-10-25', '2026-10-31').size).toBe(0);
+    const source = availability(); source.days.push(
+      {membershipId:MEMBER,date:'2026-10-21',scheduledMinutes:480,holidayMinutes:0,absenceMinutes:0,availableMinutes:480},
+      {membershipId:MEMBER,date:'2026-10-22',scheduledMinutes:480,holidayMinutes:480,absenceMinutes:0,availableMinutes:0},
+      {membershipId:MEMBER,date:'2026-10-24',scheduledMinutes:0,holidayMinutes:0,absenceMinutes:0,availableMinutes:0});
+    render(<TimeOffCalendar availability={source} members={overview().members} pending={pending}/>);
+    const block = screen.getByRole('img',{name:'2026-10-21: Time off pending approval'});
+    expect(block).toHaveClass('border-dashed'); expect(block).toHaveStyle({borderColor:vacation.color}); expect(block.style.backgroundColor).toBe('');
+    expect(block.parentElement).toHaveAttribute('title',expect.stringContaining('Time off pending approval'));
+    expect(screen.getByRole('img',{name:'2026-10-20: Unavailable'})).toHaveStyle({backgroundColor:ABSENCE_FALLBACK_COLOR});
+    expect(screen.getByRole('img',{name:'2026-10-22: Company holiday'})).not.toHaveClass('border-dashed');
+    expect(screen.getByRole('img',{name:'2026-10-24: Non-working day'})).not.toHaveClass('border-dashed');
+    expect(screen.getAllByRole('img',{name:/pending approval/})).toHaveLength(1);
   });
   it('keeps missing schedules unknown instead of inventing availability from an interval', () => {
     const source = availability(); required(source.members[0]).scheduleKnown = false;

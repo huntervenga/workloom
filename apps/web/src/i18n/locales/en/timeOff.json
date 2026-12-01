@@ -215,6 +215,7 @@
   "availabilityMoreDates": "{{dates}} and {{count}} more dates",
   "ganttAbsenceHint": "{{person}} · unavailable: {{dates}} · {{hours}}h in this view",
   "approvedTimeOff": "Approved time off",
+  "pendingTimeOff": "Time off pending approval",
   "recordedAbsence": "Recorded absence",
   "recordedBalanceDays": "{{days}} recorded balance days",
   "scheduleHint": "Daily working hours define scheduled capacity before holidays and time off. For a temporary change, add a period on its start date and another to restore the usual hours.",
