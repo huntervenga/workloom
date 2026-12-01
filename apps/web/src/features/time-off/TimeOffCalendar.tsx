@@ -11,7 +11,7 @@ export function approvedCalendarAllocations(requests: readonly LeaveRequestDto[]
 }
 
 /** Capacity and recorded balance allocations are distinct. Raw intervals never imply a charged working day. */
-export function TimeOffCalendar({ availability, members, allocations = [], colors, today }: { today?: string | undefined; colors?: ReadonlyMap<string, string> | undefined; availability: LeaveAvailabilityDto; members: LeaveOverviewDto['members']; allocations?: readonly ApprovedCalendarAllocation[] }) {
+export function TimeOffCalendar({ availability, members, allocations = [], colors, pending, today }: { today?: string | undefined; colors?: ReadonlyMap<string, string> | undefined; pending?: ReadonlyMap<string, string> | undefined; availability: LeaveAvailabilityDto; members: LeaveOverviewDto['members']; allocations?: readonly ApprovedCalendarAllocation[] }) {
   const { t, locale } = useTranslation();
   const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
   const narrowWeekday = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' });
@@ -36,13 +36,16 @@ export function TimeOffCalendar({ availability, members, allocations = [], color
         const absence = !!day && day.absenceMinutes > 0, holiday = !!day && day.holidayMinutes > 0;
         const paidRecord = !!allocation && allocation.microdays > 0, neutralRecord = !!allocation && !paidRecord && !absence && !holiday;
         const unknown = !day;
-        const status = absence ? t('timeOff.unavailable') : paidRecord ? t('timeOff.approvedTimeOff') : holiday ? t('timeOff.companyHoliday') : neutralRecord ? t('timeOff.recordedAbsence') : unknown ? t('timeOff.scheduleUnknown') : day.scheduledMinutes > 0 ? t('timeOff.availableHours', { hours: day.availableMinutes / 60 }) : t('timeOff.nonWorkingDay');
+        // A pending request is drawn only on days it would take: working time that nothing else already covers.
+        const pendingColor = pending?.get(`${member.membershipId}:${date}`);
+        const pendingDay = !!pendingColor && !!day && day.availableMinutes > 0 && !absence && !allocation;
+        const status = absence ? t('timeOff.unavailable') : paidRecord ? t('timeOff.approvedTimeOff') : pendingDay ? t('timeOff.pendingTimeOff') : holiday ? t('timeOff.companyHoliday') : neutralRecord ? t('timeOff.recordedAbsence') : unknown ? t('timeOff.scheduleUnknown') : day.scheduledMinutes > 0 ? t('timeOff.availableHours', { hours: day.availableMinutes / 60 }) : t('timeOff.nonWorkingDay');
         const current = day ? t('timeOff.calendarDayHint', { person, date: column.full, status, scheduled: day.scheduledMinutes / 60, available: day.availableMinutes / 60 }) : `${person} · ${column.full} · ${status} · ${t('timeOff.scheduleUnknown')}`;
         const title = allocation ? `${current} · ${t('timeOff.recordedBalanceDays', { days: allocation.microdays / MICRODAYS })}` : current;
         const typeColor = colors?.get(`${member.membershipId}:${date}`);
         const fill = absence || paidRecord || neutralRecord ? typeColor ?? (absence || paidRecord ? ABSENCE_FALLBACK_COLOR : undefined) : holiday ? HOLIDAY_FALLBACK_COLOR : undefined;
-        const paint = fill ? 'text-white ring-1 ring-inset ring-black/10' : neutralRecord ? 'ring-1 ring-inset ring-line-strong text-ink-soft' : unknown ? 'border border-dashed border-line-strong' : day.scheduledMinutes === 0 && !column.weekend ? 'bg-canvas' : '';
-        return <td key={date} data-calendar-date={date} title={title} className={`h-11 border-l border-line/50 px-0.5 ${column.weekend ? 'bg-calendar-weekend' : ''} ${date === today ? 'border-x-2 border-x-accent bg-accent-soft/50' : ''}`}><span role="img" aria-label={`${date}: ${status}`} className={`block h-6 rounded ${paint}`} style={fill ? { backgroundColor: fill } : undefined}>{absence || holiday || allocation ? '·' : unknown ? '?' : ''}</span></td>;
+        const paint = fill ? 'text-white ring-1 ring-inset ring-black/10' : pendingDay ? 'border-2 border-dashed' : neutralRecord ? 'ring-1 ring-inset ring-line-strong text-ink-soft' : unknown ? 'border border-dashed border-line-strong' : day.scheduledMinutes === 0 && !column.weekend ? 'bg-canvas' : '';
+        return <td key={date} data-calendar-date={date} title={title} className={`h-11 border-l border-line/50 px-0.5 ${column.weekend ? 'bg-calendar-weekend' : ''} ${date === today ? 'border-x-2 border-x-accent bg-accent-soft/50' : ''}`}><span role="img" aria-label={`${date}: ${status}`} className={`block h-6 rounded ${paint}`} style={fill ? { backgroundColor: fill } : pendingDay ? { borderColor: pendingColor, color: pendingColor } : undefined}>{absence || holiday || allocation || pendingDay ? '·' : unknown ? '?' : ''}</span></td>;
       })}</tr>;
     })}</tbody>
   </table></div>;
