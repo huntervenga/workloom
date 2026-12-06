@@ -227,7 +227,7 @@ function ShellFrame({ sessionActive = true }: { sessionActive?: boolean }) {
           {settingsOpen && sessionActive ? <ProfileSettingsDialog key={actorId} me={me} onClose={() => setSettingsOpen(false)} /> : null}
         </main>
       </div>
-      {workspaceId && sessionActive ? <AppBottomNav workspaceId={workspaceId} /> : null}
+      {workspaceId && sessionActive ? <AppBottomNav workspaceId={workspaceId} unreadCount={unread.here} /> : null}
       {workspaceId && sessionActive ? <WhatsNewNote actorId={actorId} workspaceId={workspaceId} /> : null}
     </div>
   );
