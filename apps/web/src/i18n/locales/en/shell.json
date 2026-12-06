@@ -39,6 +39,8 @@
   "syntheticData": "Synthetic data. No sign-in required.",
   "testUser": "Test user",
   "openMenu": "Open menu",
+  "openMenuUnread": "Open menu, {{count}} new in your inbox",
+  "openMenuUnreadElsewhere": "Open menu, new items in another workspace's inbox",
   "navigation": "Navigation",
   "closeMenu": "Close menu",
   "sections": "Workspace",

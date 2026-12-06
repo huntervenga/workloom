@@ -16,6 +16,7 @@
     "other": "{{count}} projects"
   },
   "documentTitle": "{{title}} \u00b7 Workloom",
+  "documentTitleUnread": "({{count}}) {{title}}",
   "hide": "Hide",
   "resend": "Retry same change",
   "requestId": "Request ID:",

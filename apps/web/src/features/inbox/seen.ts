@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { InboxItemDto } from '@workloom/contracts';
 
-const EVENT = 'workloom:inbox-seen';
+/** Fired in this tab whenever a bookmark moves; other tabs hear the `storage` event. */
+export const INBOX_SEEN_EVENT = 'workloom:inbox-seen';
 
 const key = (actorId: string, workspaceId: string) => `workloom.inbox.seen.${actorId}.${workspaceId}`;
 
@@ -11,13 +12,13 @@ export function readSeenAt(actorId: string, workspaceId: string): string | null 
 }
 export function writeSeenAt(actorId: string, workspaceId: string, at: string): void {
   try { window.localStorage.setItem(key(actorId, workspaceId), at); } catch { /* the badge simply stays until storage works */ }
-  window.dispatchEvent(new Event(EVENT));
+  window.dispatchEvent(new Event(INBOX_SEEN_EVENT));
 }
 
 /** The bookmark as a live value, so the sidebar badge clears the moment the inbox page has shown the items. */
 export function useSeenAt(actorId: string, workspaceId: string): string | null {
   return useSyncExternalStore(
-    listener => { window.addEventListener(EVENT, listener); window.addEventListener('storage', listener); return () => { window.removeEventListener(EVENT, listener); window.removeEventListener('storage', listener); }; },
+    listener => { window.addEventListener(INBOX_SEEN_EVENT, listener); window.addEventListener('storage', listener); return () => { window.removeEventListener(INBOX_SEEN_EVENT, listener); window.removeEventListener('storage', listener); }; },
     () => readSeenAt(actorId, workspaceId),
     () => null,
   );

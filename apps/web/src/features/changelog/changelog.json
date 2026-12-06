@@ -2,6 +2,12 @@
   "covers": "17c2a7649fe08a672f47acc8a58df95cb81ce407",
   "days": [
     {
+      "date": "2026-12-06",
+      "items": [
+        "New Inbox items are easier to notice: the browser tab title starts with their count, such as (3), and on a narrow window or phone the menu button shows it too, and so does Inbox in the installed app's bottom bar. The workspace switcher marks workspaces with unread items, so you can see when something arrived elsewhere."
+      ]
+    },
+    {
       "date": "2026-12-01",
       "items": [
         "Time Off calendar: requests waiting for approval show on their working days with a dashed outline in the colour of their leave type. Approved time off stays filled."

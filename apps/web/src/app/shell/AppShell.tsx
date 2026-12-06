@@ -10,7 +10,9 @@ import { AppBottomNav } from '../../features/pwa/AppBottomNav';
 import { AppConnectionNotice } from '../../features/pwa/AppConnectionNotice';
 import { ProfileMenu } from '../../features/profile/ProfileMenu';
 import { ProfileSettingsDialog } from '../../features/profile/ProfileSettingsDialog';
-import { useWorkspaceQuery } from '../../features/workspace/queries';
+import { useWorkspaceQuery, useWorkspacesQuery } from '../../features/workspace/queries';
+import { useInboxUnreadCount, useUnreadElsewhere } from '../../features/inbox/unread';
+import { useDocumentTitleCount } from '../../lib/useDocumentTitle';
 import { useWorkspaceLiveRefresh } from '../../features/workspace/useWorkspaceLiveRefresh';
 import { WorkspaceNavigationProvider, useWorkspaceRoute } from '../../features/workspace/WorkspaceNavigation';
 import { WorkspaceCreationProvider } from '../../features/workspace/WorkspaceCreation';
@@ -180,6 +182,7 @@ function ShellFrame({ sessionActive = true }: { sessionActive?: boolean }) {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shared = me.authMode === 'shared';
+  const unread = useInboxSignals(actorId, workspaceId, sessionActive);
 
   const sidebar = (onNavigate?: () => void) => (
     <SidebarContent me={me} workspaceId={workspaceId} role={currentWorkspace?.role ?? null} onNavigate={onNavigate} onSettings={() => { onNavigate?.(); setSettingsOpen(true); }} />
@@ -206,7 +209,7 @@ function ShellFrame({ sessionActive = true }: { sessionActive?: boolean }) {
           actorId={actorId}
           workspaceId={workspaceId}
           workspaceName={currentWorkspace?.name ?? null}
-          menu={<MobileNav>{(close) => sidebar(close)}</MobileNav>}
+          menu={<MobileNav unreadCount={unread.here} unreadElsewhere={unread.elsewhere}>{(close) => sidebar(close)}</MobileNav>}
           localMode={!shared}
           search={workspaceId ? <QuickJump key={`${actorId}:${workspaceId}`} actorId={actorId} workspaceId={workspaceId} canCreate={currentWorkspace !== null && currentWorkspace.role !== 'viewer'} /> : undefined}
           account={<ProfileMenu me={me} onSettings={() => setSettingsOpen(true)} />}
@@ -224,10 +227,23 @@ function ShellFrame({ sessionActive = true }: { sessionActive?: boolean }) {
           {settingsOpen && sessionActive ? <ProfileSettingsDialog key={actorId} me={me} onClose={() => setSettingsOpen(false)} /> : null}
         </main>
       </div>
-      {workspaceId && sessionActive ? <AppBottomNav workspaceId={workspaceId} /> : null}
+      {workspaceId && sessionActive ? <AppBottomNav workspaceId={workspaceId} unreadCount={unread.here} /> : null}
       {workspaceId && sessionActive ? <WhatsNewNote actorId={actorId} workspaceId={workspaceId} /> : null}
     </div>
   );
+}
+
+/**
+ * Unread inbox items, for the places that stay visible when the sidebar does not: the menu button
+ * and the tab title. Reads are shared with the sidebar badge and workspace chooser.
+ */
+function useInboxSignals(actorId: string, workspaceId: string | null, active: boolean): { here: number; elsewhere: boolean } {
+  const workspaces = useWorkspacesQuery(actorId);
+  const here = useInboxUnreadCount(actorId, active ? workspaceId : null);
+  const others = active && workspaces.isSuccess ? workspaces.data.filter(workspace => workspace.id !== workspaceId).map(workspace => workspace.id) : [];
+  const elsewhere = [...useUnreadElsewhere(actorId, others).values()].some(count => count > 0);
+  useDocumentTitleCount(here);
+  return { here, elsewhere };
 }
 
 function ShellLoading() {

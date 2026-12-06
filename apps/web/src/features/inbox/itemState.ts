@@ -6,8 +6,9 @@ export interface InboxItemState {
   saved?: boolean;
   archived?: boolean;
 }
-type InboxState = Record<string, InboxItemState>;
-const EVENT = 'workloom:inbox-item-state';
+export type InboxState = Record<string, InboxItemState>;
+/** Fired in this tab whenever an item is marked; other tabs hear the `storage` event. */
+export const INBOX_ITEM_STATE_EVENT = 'workloom:inbox-item-state';
 const key = (actorId: string, workspaceId: string) => `workloom.inbox.items.v1.${actorId}.${workspaceId}`;
 const itemKey = (item: InboxItemDto) => `${item.kind}:${item.id}:${item.task?.id ?? ''}`;
 
@@ -22,12 +23,17 @@ function decode(raw: string | null): InboxState {
   return {};
 }
 function subscribe(listener: () => void) {
-  window.addEventListener(EVENT, listener);
+  window.addEventListener(INBOX_ITEM_STATE_EVENT, listener);
   window.addEventListener('storage', listener);
   return () => {
-    window.removeEventListener(EVENT, listener);
+    window.removeEventListener(INBOX_ITEM_STATE_EVENT, listener);
     window.removeEventListener('storage', listener);
   };
+}
+
+/** The same marks read once, outside React. */
+export function readInboxItemStates(actorId: string, workspaceId: string): InboxState {
+  return decode(read(key(actorId, workspaceId)));
 }
 
 export function useInboxItemStates(actorId: string, workspaceId: string) {
@@ -45,5 +51,5 @@ export function updateInboxItemState(actorId: string, workspaceId: string, item:
   const previous = decode(read(storageKey));
   const next = [[id, { ...previous[id], ...patch }], ...Object.entries(previous).filter(([other]) => other !== id)].slice(0, 400);
   try { window.localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(next))); } catch { return; }
-  window.dispatchEvent(new Event(EVENT));
+  window.dispatchEvent(new Event(INBOX_ITEM_STATE_EVENT));
 }
