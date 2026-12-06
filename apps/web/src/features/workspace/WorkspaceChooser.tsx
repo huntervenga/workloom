@@ -157,7 +157,7 @@ export function WorkspaceChooser({ actorId, workspaceId, onNavigate }: Workspace
                     <span className="block text-xs text-muted">{roleLabels[workspace.role]}</span>
                   </span>
                   {unreadIn(workspace.id) > 0 ? (
-                    <span aria-label={t('inbox.badge', { count: unreadIn(workspace.id) })} className="shrink-0 rounded-full bg-accent px-1.5 text-xs font-medium text-white">
+                    <span role="img" aria-label={t('inbox.badge', { count: unreadIn(workspace.id) })} className="shrink-0 rounded-full bg-accent px-1.5 text-xs font-medium text-white">
                       {unreadLabel(unreadIn(workspace.id))}
                     </span>
                   ) : null}

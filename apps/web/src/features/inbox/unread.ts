@@ -1,9 +1,9 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InboxItemDto } from '@workloom/contracts';
 import { useSyncExternalStore } from 'react';
 import { fetchInbox } from './api';
 import { INBOX_ITEM_STATE_EVENT, inboxItemState, readInboxItemStates, useInboxItemStates, type InboxState } from './itemState';
-import { useInboxQuery } from './queries';
+import { inboxQueryOptions } from './queries';
 import { INBOX_SEEN_EVENT, readSeenAt, unreadItems, useSeenAt } from './seen';
 
 /**
@@ -18,6 +18,9 @@ export function countUnread(items: readonly InboxItemDto[], seenAt: string | nul
   }).length;
 }
 
+/** Other workspaces are only glanced at: their reads live outside the workspace cache, so leaving one does not discard them. */
+const elsewhereKey = (actorId: string, workspaceId: string) => ['actor', actorId, 'inbox-elsewhere', workspaceId] as const;
+
 /** A count as a short badge text. */
 export const unreadLabel = (count: number): string => (count > 99 ? '99+' : String(count));
 
@@ -27,14 +30,18 @@ export const unreadLabel = (count: number): string => (count > 99 ? '99+' : Stri
  */
 export function useInboxUnreadCount(actorId: string, workspaceId: string | null): number {
   const id = workspaceId ?? '';
-  const inbox = useInboxQuery(actorId, id, workspaceId !== null);
+  const client = useQueryClient();
+  // The Inbox page's own read. A workspace just switched to was read as "elsewhere": that answer
+  // stands in until its own arrives, so the count does not blink to zero.
+  const inbox = useQuery({
+    ...inboxQueryOptions(actorId, id),
+    enabled: workspaceId !== null,
+    placeholderData: () => client.getQueryData<InboxItemDto[]>(elsewhereKey(actorId, id)),
+  });
   const seenAt = useSeenAt(actorId, id);
   const states = useInboxItemStates(actorId, id);
   return workspaceId !== null && inbox.isSuccess ? countUnread(inbox.data, seenAt, states) : 0;
 }
-
-/** Other workspaces are only glanced at: their reads live outside the workspace cache, so leaving one does not discard them. */
-const elsewhereKey = (actorId: string, workspaceId: string) => ['actor', actorId, 'inbox-elsewhere', workspaceId] as const;
 
 function subscribeMarks(listener: () => void) {
   for (const event of [INBOX_SEEN_EVENT, INBOX_ITEM_STATE_EVENT, 'storage']) window.addEventListener(event, listener);
