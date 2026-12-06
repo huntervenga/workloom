@@ -3,11 +3,20 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@workloom/ui';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { unreadLabel } from '../../features/inbox/unread';
 
 const DESKTOP_QUERY = '(min-width: 64rem)';
 
+export interface MobileNavProps {
+  children: (close: () => void) => ReactNode;
+  /** Unread inbox items in this workspace: the closed drawer hides the sidebar badge, so the button carries it. */
+  unreadCount?: number | undefined;
+  /** Another workspace has unread items; marked with a dot when this one has none. */
+  unreadElsewhere?: boolean | undefined;
+}
+
 /** Sidebar in a modal drawer below the lg breakpoint. Radix returns focus to the trigger. */
-export function MobileNav({ children }: { children: (close: () => void) => ReactNode }) {
+export function MobileNav({ children, unreadCount = 0, unreadElsewhere = false }: MobileNavProps) {
   useTranslation();
   const [open, setOpen] = useState(false);
 
@@ -25,8 +34,21 @@ export function MobileNav({ children }: { children: (close: () => void) => React
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         {/* Stable markers: a dialog opened from inside the drawer returns focus here once it is gone. */}
-        <Button variant="ghost" size="sm" className="-ml-1.5 px-2 lg:hidden" aria-label={t('shell.openMenu')} data-mobile-nav-trigger="">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="relative -ml-1.5 px-2 lg:hidden"
+          aria-label={unreadCount > 0 ? t('shell.openMenuUnread', { count: unreadCount }) : unreadElsewhere ? t('shell.openMenuUnreadElsewhere') : t('shell.openMenu')}
+          data-mobile-nav-trigger=""
+        >
           <Menu size={18} aria-hidden="true" />
+          {unreadCount > 0 ? (
+            <span aria-hidden="true" data-mobile-nav-unread="" className="absolute -top-0.5 -right-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-white ring-2 ring-canvas">
+              {unreadLabel(unreadCount)}
+            </span>
+          ) : unreadElsewhere ? (
+            <span aria-hidden="true" data-mobile-nav-unread="" className="absolute top-0.5 right-0.5 size-2 rounded-full bg-accent ring-2 ring-canvas" />
+          ) : null}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>

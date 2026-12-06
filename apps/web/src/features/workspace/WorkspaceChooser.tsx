@@ -9,6 +9,7 @@ import { useId, useRef } from 'react';
 import { roleLabels } from './roles';
 import { useWorkspacesQuery } from './queries';
 import { useWorkspaceCreation } from './WorkspaceCreation';
+import { unreadLabel, useInboxUnreadCount, useUnreadElsewhere } from '../inbox/unread';
 
 const sectionLabel = 'px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-subtle uppercase';
 
@@ -25,9 +26,15 @@ export function WorkspaceChooser({ actorId, workspaceId, onNavigate }: Workspace
   const creation = useWorkspaceCreation();
   const labelId = useId();
   const valueId = useId();
+  const unreadId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   // The menu closes as the dialog opens; its focus return must not pull focus out of the dialog.
   const openingCreation = useRef(false);
+  // Shares the sidebar badge's read for this workspace; the others are glanced at less often.
+  const unreadHere = useInboxUnreadCount(actorId, workspaceId);
+  const unreadElsewhere = useUnreadElsewhere(actorId, workspaces.isSuccess ? workspaces.data.filter(workspace => workspace.id !== workspaceId).map(workspace => workspace.id) : []);
+  const unreadIn = (id: string) => (id === workspaceId ? unreadHere : unreadElsewhere.get(id) ?? 0);
+  const anyElsewhere = [...unreadElsewhere.values()].some(count => count > 0);
 
   if (workspaces.isPending) {
     return (
@@ -94,7 +101,7 @@ export function WorkspaceChooser({ actorId, workspaceId, onNavigate }: Workspace
           <button
             ref={triggerRef}
             type="button"
-            aria-labelledby={`${labelId} ${valueId}`}
+            aria-labelledby={anyElsewhere ? `${labelId} ${valueId} ${unreadId}` : `${labelId} ${valueId}`}
             className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-surface p-2 text-left shadow-xs transition-colors hover:border-line-strong data-[state=open]:border-accent-line data-[state=open]:ring-4 data-[state=open]:ring-accent-soft"
           >
             {current ? (
@@ -108,6 +115,7 @@ export function WorkspaceChooser({ actorId, workspaceId, onNavigate }: Workspace
               </span>
               {current ? <span className="block truncate text-xs text-muted">{roleLabels[current.role]}</span> : null}
             </span>
+            {anyElsewhere ? <span id={unreadId} role="img" aria-label={t('workspace.unreadElsewhere')} title={t('workspace.unreadElsewhere')} className="size-2 shrink-0 rounded-full bg-accent" /> : null}
             <ChevronsUpDown size={16} aria-hidden="true" className="shrink-0 text-subtle" />
           </button>
         </DropdownMenu.Trigger>
@@ -148,6 +156,11 @@ export function WorkspaceChooser({ actorId, workspaceId, onNavigate }: Workspace
                     </span>
                     <span className="block text-xs text-muted">{roleLabels[workspace.role]}</span>
                   </span>
+                  {unreadIn(workspace.id) > 0 ? (
+                    <span aria-label={t('inbox.badge', { count: unreadIn(workspace.id) })} className="shrink-0 rounded-full bg-accent px-1.5 text-xs font-medium text-white">
+                      {unreadLabel(unreadIn(workspace.id))}
+                    </span>
+                  ) : null}
                   <DropdownMenu.ItemIndicator>
                     <Check size={16} aria-hidden="true" className="text-accent" />
                   </DropdownMenu.ItemIndicator>

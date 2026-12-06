@@ -1,4 +1,3 @@
-import { inboxItemState, useInboxItemStates } from '../../features/inbox/itemState';
 import { SidebarFavorites } from '../../features/work-shortcuts/WorkShortcuts';
 import { WorkspaceLink as Link, WorkspaceNavLink as NavLink, useCanonicalWorkspaceTo } from '../../features/workspace/WorkspaceNavigation';
 import { t, useTranslation } from '../../i18n';
@@ -10,8 +9,7 @@ import { useLocation } from 'react-router';
 import { useProjectsQuery } from '../../features/projects/queries';
 import type { WorkspaceRole } from '../../features/workspace/roles';
 import { WorkspaceChooser } from '../../features/workspace/WorkspaceChooser';
-import { useInboxQuery } from '../../features/inbox/queries';
-import { unreadItems, useSeenAt } from '../../features/inbox/seen';
+import { unreadLabel, useInboxUnreadCount } from '../../features/inbox/unread';
 import { LocalModeCard } from './LocalModeCard';
 
 export interface SidebarContentProps {
@@ -38,20 +36,12 @@ const projectLinkClass = ({ isActive }: { isActive: boolean }) =>
  * Active projects of the workspace, in server order. It shares the Projects page query and cache,
  * reads nothing else and never writes. A long list scrolls inside its own bounded area.
  */
-/** Count of items newer than the bookmark; shown only when there is something and the read worked. */
+/** Unread items in this workspace; shown only when there is something and the read worked. */
 function InboxBadge({ actorId, workspaceId }: { actorId: string; workspaceId: string }) {
   const { t } = useTranslation();
-  const inbox = useInboxQuery(actorId, workspaceId);
-  const seenAt = useSeenAt(actorId, workspaceId);
-  const states = useInboxItemStates(actorId, workspaceId);
-  const items = inbox.isSuccess ? inbox.data : [];
-  const newest = new Set(unreadItems(items, seenAt).map(item => item.id));
-  const count = items.filter(item => {
-    const state = inboxItemState(states, item);
-    return !state.archived && (state.unread ?? newest.has(item.id));
-  }).length;
+  const count = useInboxUnreadCount(actorId, workspaceId);
   if (count === 0) return null;
-  return <span aria-label={t('inbox.badge', { count })} className="ml-auto rounded-full bg-accent px-1.5 text-xs font-medium text-white">{count > 99 ? '99+' : count}</span>;
+  return <span aria-label={t('inbox.badge', { count })} className="ml-auto rounded-full bg-accent px-1.5 text-xs font-medium text-white">{unreadLabel(count)}</span>;
 }
 
 const SIDEBAR_PROJECTS_SHOWN = 8;
