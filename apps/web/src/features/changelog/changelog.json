@@ -1,6 +1,12 @@
 {
-  "covers": "17c2a7649fe08a672f47acc8a58df95cb81ce407",
+  "covers": "568eff7fd742bf13af6a7bcddc38287984192643",
   "days": [
+    {
+      "date": "2026-12-10",
+      "items": [
+        "Close and continue in another project can take the task's unfinished subtasks along. Each one moves under the new task with the time it has left on its estimate, and subtasks that are already done stay where they are."
+      ]
+    },
     {
       "date": "2026-12-01",
       "items": [

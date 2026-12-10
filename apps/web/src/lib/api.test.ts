@@ -193,6 +193,16 @@ describe('safe required-before-completion feedback',()=>{
  });
 });
 
+it('names the subtask a continuation could not close, and keeps its title only for that refusal',async()=>{
+ const refusal=(policyReason:string)=>json(422,{error:{code:'DOMAIN_VALIDATION_FAILED',message:leakyMessage,retryable:false,details:{policyReason,fieldNames:['Hours Fact'],taskId:'73000000-0000-4000-8000-0000000000b1',taskTitle:'Fix the header'}},meta:{requestId:'subtask-completion'}});
+ stubFetch(refusal('completion_fields_required'));
+ const named=await captureError(apiGet('/subtask-completion',workspaceResponseSchema));
+ expect(named.completionTaskTitle).toBe('Fix the header');
+ expect(describeError(named,'fieldValueSave').description).toBe('The subtask “Fix the header” could not be closed because a required field is empty: Hours Fact. Fill it in that subtask (open its details) and try again.');
+ stubFetch(refusal('arbitrary'));
+ expect((await captureError(apiGet('/subtask-other',workspaceResponseSchema))).completionTaskTitle).toBeNull();
+});
+
 it.each([400,409,500])('never classifies status %s as a confirmed required-field completion refusal',async status=>{
  stubFetch(json(status,{error:{code:'DOMAIN_VALIDATION_FAILED',message:leakyMessage,retryable:false,details:{policyReason:'completion_fields_required'}},meta:{requestId:'status-guard'}}));expect((await captureError(apiGet('/completion-status',workspaceResponseSchema))).completionFieldsRequired).toBe(false);
 });
