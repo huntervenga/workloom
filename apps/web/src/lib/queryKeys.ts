@@ -36,6 +36,9 @@ export const queryKeys = {
     ['actor', actorId, 'workspace', workspaceId, 'tasks', 'list', projectId, params] as const,
   task: (actorId: string, workspaceId: string, taskId: string) =>
     ['actor', actorId, 'workspace', workspaceId, 'tasks', 'detail', taskId] as const,
+  /** The unfinished subtasks "Close and continue" can carry along. */
+  continuationSubtasks: (actorId: string, workspaceId: string, taskId: string) =>
+    ['actor', actorId, 'workspace', workspaceId, 'tasks', 'continuation-subtasks', canonicalId(taskId)] as const,
   /** A validated Undo restore revision, independent of whichever filtered list is visible. */
   taskRestoreAck: (actorId: string, workspaceId: string, taskId: string) =>
     ['actor', actorId, 'workspace', workspaceId, 'tasks', 'restore-ack', canonicalId(taskId)] as const,

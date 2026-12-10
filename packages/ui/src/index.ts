@@ -12,4 +12,5 @@ export {
 export { Logomark } from './components/Logomark';
 export { Skeleton } from './components/Skeleton';
 export { StateCard, type StateCardProps, type StateTone } from './components/StateCard';
+export { Switch, type SwitchProps } from './components/Switch';
 export { TextInput, inputClassName, type TextInputProps } from './components/TextInput';

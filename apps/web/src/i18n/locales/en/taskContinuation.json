@@ -6,6 +6,12 @@
   "choose": "Choose a project…",
   "current": "(this project)",
   "newTitle": "Name of the new task",
+  "subtasks": {
+    "one": "Also continue its unfinished subtask",
+    "other": "Also continue its {{count}} unfinished subtasks"
+  },
+  "subtasksHint": "Each is completed here with the time recorded on it and continues under the new task. Its estimate becomes what is left after its fact, or 1 hour once the fact has used the estimate up. Finished subtasks stay with this task.",
+  "subtasksTooMany": "This task has {{count}} unfinished subtasks; at most {{max}} can be continued at once.",
   "rule1": "The new task is blocked by this one, so you can always find where it came from.",
   "rule2": "The name, assignee, priority, tags, section and choice fields such as a custom Priority carry over by name (the same-named section, field and option in the chosen project). Other fields start from the project's defaults, with no time recorded, unless you tick them above.",
   "rule3": "The finished task keeps its time and stays counted in the period it belongs to.",
@@ -15,6 +21,10 @@
   "working": "Working…",
   "retry": "Retry the same request",
   "done": "Done. “{{title}}” was created in {{project}}.",
+  "doneWithSubtasks": {
+    "one": "Done. “{{title}}” was created in {{project}} with its unfinished subtask.",
+    "other": "Done. “{{title}}” was created in {{project}} with its {{count}} unfinished subtasks."
+  },
   "close": "Close",
   "openNew": "Open the new task",
   "carryLegend": "Also copy the value of:"
