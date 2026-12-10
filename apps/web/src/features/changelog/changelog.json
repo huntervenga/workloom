@@ -1,9 +1,10 @@
 {
-  "covers": "48bd51c74abb591ea949e770a808a9f9299cea36",
+  "covers": "17c2a7649fe08a672f47acc8a58df95cb81ce407",
   "days": [
     {
       "date": "2026-12-01",
       "items": [
+        "Time Off calendar: requests waiting for approval show on their working days with a dashed outline in the colour of their leave type. Approved time off stays filled.",
         "Close and continue in another project can take the task's unfinished subtasks along. Each one moves under the new task with the time it has left on its estimate, and subtasks that are already done stay where they are."
       ]
     },

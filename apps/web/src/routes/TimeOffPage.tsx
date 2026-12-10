@@ -15,7 +15,7 @@ import { DialogShell } from '../shared/DialogShell';
 import { QueryErrorState } from '../shared/QueryErrorState';
 import { useWorkspaceContext } from './WorkspaceLayout';
 import { timeOffKeys, useAvailability, useTimeOffCommands, useTimeOffOverview } from '../features/time-off/queries';
-import { daysText, leaveColorByDay, monthRange } from '../features/time-off/presentation';
+import { daysText, leaveColorByDay, monthRange, pendingLeaveColorByDay } from '../features/time-off/presentation';
 import { approvedCalendarAllocations, TimeOffCalendar } from '../features/time-off/TimeOffCalendar';
 import { LeaveRequestForm } from '../features/time-off/LeaveRequestForm';
 import { LeaveRequestList, type RequestMutationError } from '../features/time-off/LeaveRequestList';
@@ -108,7 +108,7 @@ function TimeOffWorkspace({ actorId, workspaceId, initialPeople, initialPerson }
       <section aria-label={visibleTab === 'people' ? t('timeOff.people') : undefined} hidden={visibleTab === 'settings'} className="space-y-5"><div hidden={visibleTab !== 'calendar'} className="space-y-5">
         <BalanceCards overview={data} membershipId={data.ownMembershipId}/>
         <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{t('timeOff.teamCalendar')}</h2><div className="flex items-center gap-1"><Button size="sm" aria-label={t('timeOff.previousMonth')} onClick={() => setMonth(Temporal.PlainYearMonth.from(currentMonth).subtract({ months: 1 }).toString())}><ChevronLeft size={16}/></Button><TextInput aria-label={t('timeOff.month')} type="month" className="w-40" value={currentMonth} onChange={event => { if (/^\d{4}-\d{2}$/.test(event.target.value)) setMonth(event.target.value); }}/><Button size="sm" aria-label={t('timeOff.nextMonth')} onClick={() => setMonth(Temporal.PlainYearMonth.from(currentMonth).add({ months: 1 }).toString())}><ChevronRight size={16}/></Button></div></div>
-          {availability.isPending ? <p role="status" className="text-sm text-muted">{t('timeOff.loadingAvailability')}</p> : availability.isError ? <QueryErrorState error={availability.error} subject="members" onRetry={() => void availability.refetch()}/> : availability.data ? <TimeOffCalendar today={data.today} availability={availability.data} members={data.members} allocations={approvedCalendarAllocations(data.requests)} colors={leaveColorByDay(data.requests, data.settings)}/> : null}
+          {availability.isPending ? <p role="status" className="text-sm text-muted">{t('timeOff.loadingAvailability')}</p> : availability.isError ? <QueryErrorState error={availability.error} subject="members" onRetry={() => void availability.refetch()}/> : availability.data ? <TimeOffCalendar today={data.today} availability={availability.data} members={data.members} allocations={approvedCalendarAllocations(data.requests)} colors={leaveColorByDay(data.requests, data.settings)} pending={pendingLeaveColorByDay(data.requests, data.settings, availability.data.startDate, availability.data.endDate)}/> : null}
           <p className="text-xs text-muted">{t('timeOff.calendarLegend')}</p>
         </section>
       </div>
